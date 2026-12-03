@@ -13,9 +13,10 @@ permissions:
   contents: read
 
 env:
-  DEPLOY_HOST: 217.154.188.77       # cambiar por el dominio cuando exista
+  # IP de Tailscale del VPS: el SSH público (puerto 22) está cerrado y solo se entra por Tailscale.
+  DEPLOY_HOST: 100.118.96.93
   # Clave pública del servidor (no es secreta): evita que nos desvíen a otro host.
-  DEPLOY_KNOWN_HOSTS: "217.154.188.77 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFBR5NfshROhZjmYi1UK4K6aookKbyaJW8TNzkpf1Tju"
+  DEPLOY_KNOWN_HOSTS: "100.118.96.93 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFBR5NfshROhZjmYi1UK4K6aookKbyaJW8TNzkpf1Tju"
 
 jobs:
   deploy:
@@ -41,6 +42,14 @@ jobs:
           cp deploy/astro.config.vps.mjs astro.config.vps.mjs
           pnpm exec astro build --config astro.config.vps.mjs
           test -s dist/index.html
+
+      - name: Conectar a Tailscale (nodo efímero con tag:ci; solo puede llegar al SSH del VPS)
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: 100.118.96.93
 
       - name: Subir al VPS
         env:
